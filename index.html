@@ -199,6 +199,8 @@ td.num { text-align: center; }
 .rest-badge .b-graze { color: #2e6b34; border: 2px solid #2e6b34; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 12px; }
 .rest-badge .b-rest { color: #7a4a0e; border: 2px solid #c47f17; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 12px; margin-top: 2px; }
 .rest-badge .b-rest.ongoing { border-style: dashed; }
+.side-label { background: none; border: none; }
+.side-dist { background: rgba(255,255,255,0.92); border: 1px solid #c47f17; color: #7a4a0e; border-radius: 10px; padding: 0 6px; font-size: 11px; font-weight: 600; white-space: nowrap; transform: translate(-50%, -50%); box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
 #map-canvas .leaflet-control-zoom { display: flex; flex-direction: column; }
 .map-layer-switch { display: flex; gap: 2px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
 .map-layer-btn { border: 0; background: transparent; color: var(--text); font: inherit; font-size: 0.78rem; padding: 5px 9px; cursor: pointer; }
@@ -856,6 +858,7 @@ function renderMoveAreaPreview() {
   if (moveAreaPoints.length) {
     L.polygon(moveAreaPoints, { color: "#c47f17", weight: 2, dashArray: "6 4", fillOpacity: 0.15 }).addTo(mapLayers);
     moveAreaPoints.forEach(pt => L.circleMarker(pt, { radius: 6, color: "#c47f17", fillOpacity: 1 }).addTo(mapLayers));
+    addSideLengthLabels(moveAreaPoints, mapInstance, mapLayers);
   }
 }
 
@@ -981,6 +984,7 @@ function renderMoveAreaPage() {
   if (moveAreaPagePoints.length) {
     L.polygon(moveAreaPagePoints, { color: "#c47f17", weight: 2, dashArray: "6 4", fillOpacity: 0.15 }).addTo(moveAreaMapLayers);
     moveAreaPagePoints.forEach(pt => L.circleMarker(pt, { radius: 6, color: "#c47f17", fillOpacity: 1 }).addTo(moveAreaMapLayers));
+    addSideLengthLabels(moveAreaPagePoints, moveAreaMap, moveAreaMapLayers);
   }
 }
 
@@ -1303,6 +1307,28 @@ function updateMapPaddockSelect() {
   if (prev && state.paddocks.some(p => p.id === prev)) sel.value = prev;
 }
 
+function fmtDist(meters) {
+  if (meters >= 1000) return (meters / 1000).toFixed(2).replace(".", ",") + " km";
+  return Math.round(meters) + " m";
+}
+
+function addSideLengthLabels(points, map, layerGroup) {
+  const n = points.length;
+  if (n < 2 || !map) return;
+  const pairs = [];
+  for (let i = 0; i < n - 1; i++) pairs.push([points[i], points[i + 1]]);
+  if (n >= 3) pairs.push([points[n - 1], points[0]]);
+  for (const pair of pairs) {
+    const a = pair[0], b = pair[1];
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const dist = map.distance(L.latLng(a[0], a[1]), L.latLng(b[0], b[1]));
+    L.marker(mid, {
+      interactive: false,
+      icon: L.divIcon({ className: "side-label", html: '<div class="side-dist">' + fmtDist(dist) + "</div>", iconSize: [0, 0] })
+    }).addTo(layerGroup);
+  }
+}
+
 function polygonAreaHa(points) {
   if (points.length < 3) return 0;
   let total = 0;
@@ -1422,6 +1448,7 @@ function renderDrawPreview() {
   if (drawPoints.length) {
     L.polygon(drawPoints, { color: "#c47f17", weight: 2, dashArray: "6 4", fillOpacity: 0.1 }).addTo(mapLayers);
     drawPoints.forEach((pt, i) => L.circleMarker(pt, { radius: 6, color: "#c47f17", fillOpacity: 1 }).addTo(mapLayers));
+    addSideLengthLabels(drawPoints, mapInstance, mapLayers);
   }
 }
 
