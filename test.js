@@ -45,7 +45,7 @@ const helpers = [
   "emptyState", "compareMove", "movesForHerd", "currentPaddockId", "currentArrival", "herdPaddockIdAt",
   "daysBetween", "todayIso", "nowTime", "fmtDate", "arrivalsTo", "departuresFrom",
   "grazeDaysForPaddock", "avgRestDays", "movesPerMonth", "internalMovesIn", "repairInternalMoves",
-  "tillsynToCsv"
+  "tillsynToCsv", "aiApproved"
 ].map(extractFn).join("\n");
 
 const tests = `
@@ -87,6 +87,16 @@ var csvLines = csv.split("\\r\\n");
 console.assert(csvLines[0] === "Datum;Tid;Djurgrupp;Betesmark;Kommentar", "csv header should match");
 console.assert(csvLines[1].startsWith("2024-05-02;"), "csv rows should be sorted by date");
 console.assert(csvLines[2].includes("Kor") && csvLines[2].includes("B"), "csv should include herd and paddock names");
+console.assert(aiApproved("BEDÖMNING: GODKÄND\\nVaran har Ø-merke och spårbarhetskod.") === true, "correct spelling GODKÄND should approve");
+console.assert(aiApproved("BEDÖMING: GODKÄND") === true, "old prompt spelling should approve");
+console.assert(aiApproved("**BEDÖMNING: GODKÄND**") === true, "markdown formatting should approve");
+console.assert(aiApproved("bedömning: godkänd") === true, "lowercase should approve");
+console.assert(aiApproved("BEDÖMNING: GODKAND") === true, "verdict without diacritics should approve");
+console.assert(aiApproved("BEDÖMNING: UNDERKÄND\\nVaran saknar ekomärke.") === false, "UNDERKÄND should not approve");
+console.assert(aiApproved("BEDÖMNING: INTE GODKÄND") === false, "negated GODKÄND should not approve");
+console.assert(aiApproved("BEDÖMNING: EJ GODKÄND") === false, "EJ GODKÄND should not approve");
+console.assert(aiApproved("") === false, "empty result should not approve");
+console.assert(aiApproved("Analysen kunde inte genomföras.") === false, "result without verdict should not approve");
 console.log("ALL LOGIC TESTS PASSED");
 })();
 `;
