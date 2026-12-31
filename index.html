@@ -2516,6 +2516,14 @@ async function debioSearch(query) {
   }
 }
 
+function aiApproved(text) {
+  const t = String(text || "").toUpperCase();
+  const m = t.match(/UNDERKÄND|UNDERKAND|GODKÄND|GODKAND/);
+  if (!m) return false;
+  if (m[0].indexOf("UNDERK") === 0) return false;
+  return !/(INTE|EJ|ICKE)\s*$/.test(t.slice(0, m.index));
+}
+
 function renderInkop() {
   const el = document.getElementById("inkop");
   const list = (state.inkop || []).slice().sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
@@ -2602,11 +2610,11 @@ async function analyzePhotoWithGemini(dataUrl) {
     contents: [{
       parts: [
         { inline_data: { mime_type: m[1], data: m[2] } },
-        { text: "Du agerar som ekologisk inköpskontrollant för en Debio-godkänd gård i Norge och ska alltid godkänna eller underkänna varan. Titta på fotot av etiketten och avgör först varans typ. A) Livsmedel eller ekologisk produkt som säljs som ekologisk: kontrollera att ett ekologiskt märke finns (Debios Ø-merke, EU:s ekologiska blad, eller Demeter) samt varumärke/producent och kontrollkod/spårbarhetskod. B) Driftsmedel eller fodermedel för bruk på gården (t.ex. saltsten/mineralsalt, kalk, spårämnen, mineralsk tillskott, fodertillskott): sådana varor behöver INTE något ekologiskt märke. Kontrollera i stället mot Debios driftsmiddelsregister och förordning (EU) 2021/1165: mineraler, spårämnen och salt är generellt tillåtna driftsmedel, och etikettext som 'godkjent for økologisk produksjon', 'kan brukes i økologisk produksjon' eller en hänvisning till ekologisk förordning (t.ex. EF 834/2007) styrker att ämnet är tillåtet. Godkänn sådana varor när producenten anges på etiketten; underkänn bara om ämnet uttryckligen är förbjudet eller innehåller syntetiska tillsatser som inte är tillåtna i ekologisk produktion. Börja svaret med raden BEDÖMING: GODKÄND eller BEDÖMING: UNDERKÄND, följt av högst 5 meningar motivering på svenska." }
+        { text: "Du agerar som ekologisk inköpskontrollant för en Debio-godkänd gård i Norge och ska alltid godkänna eller underkänna varan. Titta på fotot av etiketten och avgör först varans typ. A) Livsmedel eller ekologisk produkt som säljs som ekologisk: kontrollera att ett ekologiskt märke finns (Debios Ø-merke, EU:s ekologiska blad, eller Demeter) samt varumärke/producent och kontrollkod/spårbarhetskod. B) Driftsmedel eller fodermedel för bruk på gården (t.ex. saltsten/mineralsalt, kalk, spårämnen, mineralsk tillskott, fodertillskott): sådana varor behöver INTE något ekologiskt märke. Kontrollera i stället mot Debios driftsmiddelsregister och förordning (EU) 2021/1165: mineraler, spårämnen och salt är generellt tillåtna driftsmedel, och etikettext som 'godkjent for økologisk produksjon', 'kan brukes i økologisk produksjon' eller en hänvisning till ekologisk förordning (t.ex. EF 834/2007) styrker att ämnet är tillåtet. Godkänn sådana varor när producenten anges på etiketten; underkänn bara om ämnet uttryckligen är förbjudet eller innehåller syntetiska tillsatser som inte är tillåtna i ekologisk produktion. Börja svaret med raden BEDÖMNING: GODKÄND eller BEDÖMNING: UNDERKÄND, följt av högst 5 meningar motivering på svenska." }
       ]
     }]
   };
-  const prompt = "Du agerar som ekologisk inköpskontrollant för en Debio-godkänd gård i Norge och ska alltid godkänna eller underkänna varan. Titta på fotot av etiketten och avgör först varans typ. A) Livsmedel eller ekologisk produkt som säljs som ekologisk: kontrollera att ett ekologiskt märke finns (Debios Ø-merke, EU:s ekologiska blad, eller Demeter) samt varumärke/producent och kontrollkod/spårbarhetskod. B) Driftsmedel eller fodermedel för bruk på gården (t.ex. saltsten/mineralsalt, kalk, spårämnen, mineralsk tillskott, fodertillskott): sådana varor behöver INTE något ekologiskt märke. Kontrollera i stället mot Debios driftsmiddelsregister och förordning (EU) 2021/1165: mineraler, spårämnen och salt är generellt tillåtna driftsmedel, och etikettext som 'godkjent for økologisk produksjon', 'kan brukes i økologisk produksjon' eller en hänvisning till ekologisk förordning (t.ex. EF 834/2007) styrker att ämnet är tillåtet. Godkänn sådana varor när producenten anges på etiketten; underkänn bara om ämnet uttryckligen är förbjudet eller innehåller syntetiska tillsatser som inte är tillåtna i ekologisk produktion. Börja svaret med raden BEDÖMING: GODKÄND eller BEDÖMING: UNDERKÄND, följt av högst 5 meningar motivering på svenska.";
+  const prompt = "Du agerar som ekologisk inköpskontrollant för en Debio-godkänd gård i Norge och ska alltid godkänna eller underkänna varan. Titta på fotot av etiketten och avgör först varans typ. A) Livsmedel eller ekologisk produkt som säljs som ekologisk: kontrollera att ett ekologiskt märke finns (Debios Ø-merke, EU:s ekologiska blad, eller Demeter) samt varumärke/producent och kontrollkod/spårbarhetskod. B) Driftsmedel eller fodermedel för bruk på gården (t.ex. saltsten/mineralsalt, kalk, spårämnen, mineralsk tillskott, fodertillskott): sådana varor behöver INTE något ekologiskt märke. Kontrollera i stället mot Debios driftsmiddelsregister och förordning (EU) 2021/1165: mineraler, spårämnen och salt är generellt tillåtna driftsmedel, och etikettext som 'godkjent for økologisk produksjon', 'kan brukes i økologisk produksjon' eller en hänvisning till ekologisk förordning (t.ex. EF 834/2007) styrker att ämnet är tillåtet. Godkänn sådana varor när producenten anges på etiketten; underkänn bara om ämnet uttryckligen är förbjudet eller innehåller syntetiska tillsatser som inte är tillåtna i ekologisk produktion. Börja svaret med raden BEDÖMNING: GODKÄND eller BEDÖMNING: UNDERKÄND, följt av högst 5 meningar motivering på svenska.";
   const attempts = [
     {
       name: "interactions",
@@ -2787,7 +2795,7 @@ document.addEventListener("change", e => {
             aiOut.innerHTML = `<span style="color:var(--green);font-weight:600">AI-analys:</span> ${esc(r.text)}`;
           } else {
             delete form.dataset.aiResult;
-            aiOut.innerHTML = `<span style="color:var(--danger)">${esc(r.error)}</span> Inköpskontrollen kan inte sparas utan en AI-godkännande analys (BEDÖMING: GODKÄND) – försök igen.`;
+            aiOut.innerHTML = `<span style="color:var(--danger)">${esc(r.error)}</span> Inköpskontrollen kan inte sparas utan en AI-godkännande analys (BEDÖMNING: GODKÄND) – försök igen.`;
           }
         });
       };
@@ -3073,8 +3081,8 @@ document.addEventListener("submit", e => {
     const varu = (fd.get("varu") || "").trim();
     if (!date || !varu) return;
     const aiRes = form.dataset.aiResult || "";
-    if (!/BED\u00d6MING:\s*GODK\u00c4ND/i.test(aiRes)) {
-      alert("Kontrollen m\u00e5ste godk\u00e4nnas av AI f\u00f6rst: ta ett foto av etiketten och v\u00e4nta p\u00e5 AI-analysen (BED\u00d6MING: GODK\u00c4ND) innan du sparar.");
+    if (!aiApproved(aiRes)) {
+      alert("Kontrollen m\u00e5ste godk\u00e4nnas av AI f\u00f6rst: ta ett foto av etiketten och v\u00e4nta p\u00e5 AI-analysen (BED\u00d6MNING: GODK\u00c4ND) innan du sparar.");
       return;
     }
     const checks = {};
@@ -3088,7 +3096,7 @@ document.addEventListener("submit", e => {
       producent: (fd.get("producent") || "").trim(),
       checks,
       aiResult: form.dataset.aiResult || null,
-      aiApproved: /BED\u00d6MING:\s*GODK\u00c4ND/i.test(form.dataset.aiResult || ""),
+      aiApproved: aiApproved(form.dataset.aiResult || ""),
       photo: form.dataset.photo || null
     };
     state.inkop.push(entry);
